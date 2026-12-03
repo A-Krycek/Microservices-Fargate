@@ -1,0 +1,54 @@
+services:
+  users-api:
+    build: ./servicio-usuarios
+    container_name: users-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_TYPE=sqlite
+      - SQLITE_FILE=/datos/users.db
+    volumes:
+      - vol_users:/datos
+
+  auth-api:
+    build: ./servicio-auth
+    container_name: auth-api
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - DB_TYPE=sqlite
+      - SQLITE_FILE=/datos/auth.db
+    volumes:
+      - vol_auth:/datos
+
+  orders-api:
+    build: ./servicio-pedidos
+    container_name: orders-api
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    environment:
+      - DB_TYPE=sqlite
+      - SQLITE_FILE=/datos/orders.db
+    volumes:
+      - vol_orders:/datos
+
+  products-api:
+    build: ./servicio-productos
+    container_name: products-api
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    environment:
+      - DB_TYPE=sqlite
+      - SQLITE_FILE=/datos/products.db
+    volumes:
+      - vol_products:/datos
+
+volumes:
+  vol_users:
+  vol_auth:
+  vol_orders:
+  vol_products:
