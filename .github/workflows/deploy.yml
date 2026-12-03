@@ -1,0 +1,63 @@
+name: Build and Push Microservices
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: users-api
+            directory: servicio-usuarios
+          - service: auth-api
+            directory: servicio-auth
+          - service: orders-api
+            directory: servicio-pedidos
+          - service: products-api
+            directory: servicio-productos
+
+    name: Build ${{ matrix.service }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          SERVICE: ${{ matrix.service }}
+          DIRECTORY: ${{ matrix.directory }}
+        run: |
+          docker build \
+            --platform linux/amd64 \
+            -t "$REGISTRY/$SERVICE:latest" \
+            -t "$REGISTRY/$SERVICE:$GITHUB_SHA" \
+            "./$DIRECTORY"
+
+      - name: Push Docker image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker push "$REGISTRY/$SERVICE:latest"
+          docker push "$REGISTRY/$SERVICE:$GITHUB_SHA"
