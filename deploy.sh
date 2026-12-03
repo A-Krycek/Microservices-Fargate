@@ -2,7 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export AWS_PAGER='' AWS_DEFAULT_REGION=us-east-1
-export DOCKER_BUILDKIT=0
 A=$(aws sts get-caller-identity --query Account --output text)
 R=$A.dkr.ecr.us-east-1.amazonaws.com
 C=microservices-fargate
@@ -18,16 +17,11 @@ role(){ aws iam get-role --role-name "$1" >/dev/null 2>&1 || aws iam create-role
 role "$C-exec"
 aws iam attach-role-policy --role-name "$C-exec" --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
 aws ecs create-cluster --cluster-name "$C" >/dev/null
-aws ecr get-login-password | docker login --username AWS --password-stdin "$R"
 for spec in users:usuarios:8000 auth:auth:8001 orders:pedidos:8002 products:productos:8003; do
  IFS=: read -r n dir port <<< "$spec"
- repo="$C-$n"; image="$R/$repo:latest"; task="$C-$n"
+ repo="$n-api"; image="$R/$repo:latest"; task="$C-$n"
  aws dynamodb describe-table --table-name "${n}_table" >/dev/null
- aws ecr describe-repositories --repository-names "$repo" >/dev/null 2>&1 || aws ecr create-repository --repository-name "$repo" >/dev/null
- docker build --force-rm -t "$image" "servicio-$dir"
- docker push "$image"
- docker image rm "$image"
- docker image prune -f
+ aws ecr describe-images --repository-name "$repo" --image-ids imageTag=latest >/dev/null
  role "$task"
  aws iam put-role-policy --role-name "$task" --policy-name table-access --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:Scan\",\"dynamodb:UpdateItem\",\"dynamodb:DeleteItem\"],\"Resource\":\"arn:aws:dynamodb:us-east-1:$A:table/${n}_table\"}]}"
  aws logs describe-log-groups --log-group-name-prefix "/ecs/$task" --query 'logGroups[].logGroupName' --output text | grep -Fx "/ecs/$task" >/dev/null || aws logs create-log-group --log-group-name "/ecs/$task"
