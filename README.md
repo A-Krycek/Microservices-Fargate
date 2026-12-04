@@ -18,8 +18,15 @@ Implementación de una arquitectura basada en cuatro microservicios independient
 ## 2. Estructura del Repositorio
 
 ```text
-microservicios/
-├── docker-compose.yml           # Orquestación de los 4 servicios y 4 volúmenes
+Microservices-Fargate/
+├── .github/workflows/
+│   ├── deploy.yml               # Compilación y publicación en Amazon ECR vía OIDC
+│   └── test-sqlite.yml          # Pruebas automáticas con Docker Compose y SQLite
+├── docker-compose.yml           # Orquestación local de los 4 servicios y 4 volúmenes
+├── deploy.sh                    # Despliegue automatizado en ECS Fargate y CloudWatch
+├── endpoints.sh                 # Consulta de IPs públicas actuales en ECS Fargate
+├── test.sh                      # Pruebas funcionales CRUD y autenticación
+├── cleanup.sh                   # Eliminación de recursos del laboratorio en AWS
 ├── README.md                    # Documentación y guía de uso
 ├── servicio-usuarios/           # Users API (Python)
 │   ├── app.py

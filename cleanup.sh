@@ -8,7 +8,7 @@ for n in users auth orders products; do
 aws ecs wait services-inactive --cluster "$C" --services "$C-users" "$C-auth" "$C-orders" "$C-products"
 for n in users auth orders products; do
  for td in $(aws ecs list-task-definitions --family-prefix "$C-$n" --query 'taskDefinitionArns[]' --output text); do aws ecs deregister-task-definition --task-definition "$td" >/dev/null; done
- aws ecr delete-repository --repository-name "$C-$n" --force || true
+ aws ecr delete-repository --repository-name "$n-api" --force || true
  aws logs delete-log-group --log-group-name "/ecs/$C-$n" || true
  aws iam delete-role-policy --role-name "$C-$n" --policy-name table-access || true
  aws iam delete-role --role-name "$C-$n" || true

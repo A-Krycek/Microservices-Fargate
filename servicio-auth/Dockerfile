@@ -1,7 +1,7 @@
 FROM maven:3.9-eclipse-temurin-21 AS compilador
 WORKDIR /srv
 COPY pom.xml ServidorAuth.java ./
-RUN mvn -B dependency:copy-dependencies -DoutputDirectory=jars && javac -cp "jars/*" ServidorAuth.java
+RUN mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.7.0:copy-dependencies -DoutputDirectory=jars && javac -cp "jars/*" ServidorAuth.java
 
 FROM eclipse-temurin:21-jre
 WORKDIR /srv
